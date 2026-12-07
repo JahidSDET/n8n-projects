@@ -1,0 +1,21 @@
+# Gitleaks configuration: default ruleset plus n8n-specific checks.
+# Only add an allowlist entry for a confirmed false positive, with a comment saying why.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "n8n-api-key-header"
+description = "n8n API key in a workflow export or config"
+regex = '''(?i)["']?x-n8n-api-key["']?\s*[:=]\s*["'][A-Za-z0-9._\-]{20,}["']'''
+keywords = ["x-n8n-api-key"]
+
+[[rules]]
+id = "hardcoded-bearer-token"
+description = "Bearer token hardcoded in a header value"
+regex = '''(?i)bearer\s+[A-Za-z0-9._\-]{20,}'''
+keywords = ["bearer"]
+
+[allowlist]
+description = "Template and example files with placeholder values"
+paths = ['''(^|/)\.env\.example$''']
