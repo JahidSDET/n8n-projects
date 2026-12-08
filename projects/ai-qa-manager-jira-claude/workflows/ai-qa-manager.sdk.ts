@@ -38,6 +38,9 @@ const getBugs = node({
   version: 1,
   config: {
     name: 'Get Open Jira Bugs',
+    retryOnFail: true,
+    maxTries: 3,
+    waitBetweenTries: 5000,
     alwaysOutputData: true,
     parameters: {
       resource: 'issue',
@@ -118,6 +121,9 @@ const analyzeBugs = node({
   version: 1.9,
   config: {
     name: 'Claude - Analyze and Decide',
+    retryOnFail: true,
+    maxTries: 3,
+    waitBetweenTries: 5000,
     parameters: {
       promptType: 'define',
       hasOutputParser: true,
@@ -257,6 +263,9 @@ const sendReport = node({
   version: 2.2,
   config: {
     name: 'Send Report Email',
+    retryOnFail: true,
+    maxTries: 3,
+    waitBetweenTries: 5000,
     parameters: {
       resource: 'message',
       operation: 'send',
@@ -277,6 +286,9 @@ const sendNoBugs = node({
   version: 2.2,
   config: {
     name: 'Send No Open Bugs Email',
+    retryOnFail: true,
+    maxTries: 3,
+    waitBetweenTries: 5000,
     parameters: {
       resource: 'message',
       operation: 'send',
@@ -294,7 +306,9 @@ const sendNoBugs = node({
 
 const setupNote = sticky('## Setup before first run\n1. Open **Workflow Settings** and replace YOUR_PROJECT_KEY, the Jira site URL and the two email addresses.\n2. Add credentials: **Jira Software Cloud API** (site URL, email, API token), **Anthropic** (API key), **Gmail OAuth2**.\n3. Pick each credential in the Jira, Claude and Gmail nodes.\n4. Run once manually, then activate.', [settings], { color: 4, position: [140, -40], width: 420, height: 300 });
 
-export default workflow('ai-qa-manager', 'AI QA Manager - Jira Defect Intelligence (Claude)')
+export default workflow('ai-qa-manager', 'AI QA Manager - Jira Defect Intelligence (Claude)', {
+  settings: { timezone: 'America/New_York' }
+})
   .add(dailyTrigger)
   .to(settings)
   .to(getBugs)
@@ -309,4 +323,7 @@ export default workflow('ai-qa-manager', 'AI QA Manager - Jira Defect Intelligen
     .onFalse(sendNoBugs))
   .add(buildEmail)
   .to(sendReport)
-  .add(setupNote);
+  .add(setupNote)
+  .group('Fetch Jira Bugs', [settings, getBugs, buildBugList, anyBugs])
+  .group('AI Risk Decision', [analyzeBugs, claudeModel, decisionParser, routeByAction])
+  .group('Send Report', [buildEmail, sendReport]);

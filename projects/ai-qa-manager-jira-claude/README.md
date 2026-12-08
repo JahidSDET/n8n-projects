@@ -12,7 +12,7 @@ of Gemini. Learning project.
 
 | File | n8n workflow id | n8n project / folder | Trigger |
 |---|---|---|---|
-| `workflows/ai-qa-manager.json` | `srMh7HR3FfpkfYNl` | Personal | Schedule, daily 9:00 (instance time zone) |
+| `workflows/ai-qa-manager.json` | `srMh7HR3FfpkfYNl` | Personal | Schedule, daily 9:00 America/New_York |
 | `workflows/ai-qa-manager.sdk.ts` | same | | n8n Workflow SDK source used to build it |
 
 ## Flow
@@ -56,7 +56,7 @@ Daily 9 AM Trigger
    - `Anthropic`: API key from https://console.anthropic.com (node: *Claude Sonnet*)
    - `Gmail OAuth2`: needs a Google Cloud OAuth client on self-hosted n8n
      (nodes: *Send Report Email*, *Send No Open Bugs Email*)
-3. Optional: set the workflow time zone in **Workflow settings** so 9:00 means your local time.
+3. The workflow time zone is America/New_York; change it in **Workflow settings** if needed.
 4. Run once with **Execute workflow**, check the email, then **Publish/Activate**.
 
 ## How to test
@@ -68,6 +68,8 @@ Daily 9 AM Trigger
   manually. It should route to `urgent_alert`.
 
 ## Notes
+
+- Jira, Claude and both Gmail nodes retry 3 times, 5 s apart, on failure.
 
 - Why Code (*Build Bug List*): Aggregate was considered, but it can't drop the empty item from
   "Always Output Data", reshape Jira's nested fields and count bugs in one step.
