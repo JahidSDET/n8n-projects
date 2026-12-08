@@ -1,0 +1,683 @@
+{
+  "name": "AI QA Manager - Jira Defect Intelligence (Claude)",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "connections": {
+    "Daily 9 AM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Open Jira Bugs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Jira Bugs": {
+      "main": [
+        [
+          {
+            "node": "Build Bug List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Bug List": {
+      "main": [
+        [
+          {
+            "node": "Any Bugs Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Bugs Found?": {
+      "main": [
+        [
+          {
+            "node": "Claude - Analyze and Decide",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send No Open Bugs Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude - Analyze and Decide": {
+      "main": [
+        [
+          {
+            "node": "Route by AI Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Sonnet": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Claude - Analyze and Decide",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Decision Format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Claude - Analyze and Decide",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by AI Decision": {
+      "main": [
+        [
+          {
+            "node": "Urgent Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manager Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Daily Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "All Clear Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Daily Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Urgent Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Email": {
+      "main": [
+        [
+          {
+            "node": "Send Report Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Summary Email": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Report Email": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Clear Email": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "bd537115-e3cc-47f8-8dc5-a7ee3b72d497",
+      "name": "Daily 9 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4cd5d017-284b-4820-8717-d00d2baddc0b",
+      "name": "Workflow Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-project",
+              "name": "jiraProjectKey",
+              "value": "YOUR_PROJECT_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-site",
+              "name": "jiraBaseUrl",
+              "value": "https://YOUR_DOMAIN.atlassian.net",
+              "type": "string"
+            },
+            {
+              "id": "cfg-team",
+              "name": "teamEmail",
+              "value": "team@example.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-manager",
+              "name": "managerEmail",
+              "value": "manager@example.com",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "57d85aa7-468f-4c72-96a0-3e47ce50c62c",
+      "name": "Get Open Jira Bugs",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "resource": "issue",
+        "operation": "getAll",
+        "jiraVersion": "cloud",
+        "returnAll": true,
+        "options": {
+          "jql": "=project = {{ $json.jiraProjectKey }} AND issuetype = Bug AND status NOT IN (Done, Closed, Resolved) ORDER BY updated DESC",
+          "fields": "summary,status,priority,assignee,labels,created,updated"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "be1a5d09-7d06-4601-98c3-d119eaffd42e",
+      "name": "Build Bug List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const cfg = $('Workflow Settings').first().json;\nconst base = String(cfg.jiraBaseUrl || '').replace(/\\/$/, '');\n\nconst bugs = $input.all()\n  .map(item => item.json)\n  .filter(data => data && data.key)\n  .map(data => {\n    const f = data.fields || {};\n    return {\n      key: data.key,\n      summary: f.summary || 'No summary',\n      status: f.status?.name || '',\n      priority: f.priority?.name || '',\n      assignee: f.assignee?.displayName || 'Unassigned',\n      labels: f.labels || [],\n      created: f.created || '',\n      updated: f.updated || '',\n      url: `${base}/browse/${data.key}`\n    };\n  });\n\nreturn [{ json: { bugCount: bugs.length, bugs } }];"
+      }
+    },
+    {
+      "id": "ccc11956-fcea-4ff1-9377-3896a235d183",
+      "name": "Any Bugs Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.bugCount }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "f76fa3f7-dc29-4c0d-90f2-d9e7bb6021c3",
+      "name": "Claude - Analyze and Decide",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Analyze these {{ $json.bugCount }} open Jira bugs and decide the next action.\n\nBug data:\n{{ JSON.stringify($json.bugs, null, 2) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "You are an AI QA Manager reviewing daily Jira defect health.\n\nDecide the risk level and the next action using these rules, checked in order:\n- If any bug is a blocker, or concerns production, payments, login/authentication, security, or data loss: recommendedAction = urgent_alert and overallRisk = Critical.\n- Else if two or more bugs have High or Highest priority: recommendedAction = manager_email and overallRisk = High.\n- Else if there are normal bugs: recommendedAction = daily_report and overallRisk = Medium or Low.\n- If no bug is meaningful (duplicates, trivial cosmetic issues only): recommendedAction = all_clear and overallRisk = Low.\n\nWrite htmlReport as a clean HTML fragment (no <html> or <body> tags) with inline styles: a short intro, a table of the bugs (key as a link to its url, summary, priority, status, assignee), and a list of the top risks. Keep summary to 2-3 sentences."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "375e3c7b-3821-41b5-bdd0-87ce38aef531",
+      "name": "Claude Sonnet",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        1060,
+        520
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 8000
+        }
+      }
+    },
+    {
+      "id": "166ae523-54a5-4060-84a5-af849c3d4b44",
+      "name": "QA Decision Format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1240,
+        520
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"overallRisk\": { \"type\": \"string\", \"enum\": [\"Critical\", \"High\", \"Medium\", \"Low\"] },\n    \"recommendedAction\": { \"type\": \"string\", \"enum\": [\"urgent_alert\", \"manager_email\", \"daily_report\", \"all_clear\"] },\n    \"summary\": { \"type\": \"string\", \"description\": \"Short executive summary\" },\n    \"topRisks\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"reasoning\": { \"type\": \"string\", \"description\": \"Why this action was chosen\" },\n    \"htmlReport\": { \"type\": \"string\", \"description\": \"HTML fragment (no html/body tags) with a table of the bugs and key risks\" }\n  },\n  \"required\": [\"overallRisk\", \"recommendedAction\", \"summary\", \"topRisks\", \"reasoning\", \"htmlReport\"]\n}"
+      }
+    },
+    {
+      "id": "427a0569-f7f8-4c8b-b198-fd4177237461",
+      "name": "Route by AI Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1460,
+        200
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "urgent_alert",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.recommendedAction }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "urgent_alert"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "manager_email",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.recommendedAction }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "manager_email"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "daily_report",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.recommendedAction }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "daily_report"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "all_clear",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.recommendedAction }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "all_clear"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Unrecognized"
+        }
+      }
+    },
+    {
+      "id": "e0cedf84-a530-47f1-b816-662f20dd575b",
+      "name": "Urgent Alert Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1720,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "u-subject",
+              "name": "subject",
+              "value": "🚨 Critical Jira Defect Alert - Immediate Attention Required",
+              "type": "string"
+            },
+            {
+              "id": "u-to",
+              "name": "sendTo",
+              "value": "={{ $('Workflow Settings').first().json.teamEmail }}, {{ $('Workflow Settings').first().json.managerEmail }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "81260fbd-b322-4477-93d1-0bf6ec329c8a",
+      "name": "Build HTML Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "const d = $json.output || {};\nconst action = d.recommendedAction || 'daily_report';\nconst risks = (d.topRisks || []).map(r => `<li>${r}</li>`).join('');\n\nconst body = action === 'all_clear'\n  ? `<p>No critical or high-risk Jira defects were found today.</p>`\n  : `<p><b>Risk Level:</b> ${d.overallRisk || 'Unknown'}</p>\n     <p><b>Summary:</b> ${d.summary || ''}</p>\n     ${risks ? `<p><b>Top Risks:</b></p><ul>${risks}</ul>` : ''}\n     <hr>\n     ${d.htmlReport || ''}`;\n\nconst html = `<html><body style=\"font-family: Arial, sans-serif;\">\n  <h2>${$json.subject}</h2>\n  <p>Hi Team,</p>\n  ${body}\n  <br>\n  <p style=\"color: gray;\">Generated automatically using n8n + Jira + Claude</p>\n  <p>Regards,<br>AI QA Manager</p>\n</body></html>`;\n\nreturn { json: { sendTo: $json.sendTo, subject: $json.subject, html } };"
+      }
+    },
+    {
+      "id": "f66b5e71-c5f4-419d-8868-d514de413ea3",
+      "name": "Manager Summary Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1720,
+        160
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m-subject",
+              "name": "subject",
+              "value": "⚠️ High Risk Jira Defect Summary",
+              "type": "string"
+            },
+            {
+              "id": "m-to",
+              "name": "sendTo",
+              "value": "={{ $('Workflow Settings').first().json.managerEmail }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "421fadba-5234-4961-9f7a-5d79b4598324",
+      "name": "Daily Report Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1720,
+        320
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d-subject",
+              "name": "subject",
+              "value": "Daily Jira Defect Status Report",
+              "type": "string"
+            },
+            {
+              "id": "d-to",
+              "name": "sendTo",
+              "value": "={{ $('Workflow Settings').first().json.teamEmail }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "48009ac3-e0dc-4280-adbc-1b0d7f66d378",
+      "name": "All Clear Email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1720,
+        480
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c-subject",
+              "name": "subject",
+              "value": "✅ Daily Jira Report - All Clear",
+              "type": "string"
+            },
+            {
+              "id": "c-to",
+              "name": "sendTo",
+              "value": "={{ $('Workflow Settings').first().json.teamEmail }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0f820da6-d76d-4316-9123-c82b25d18cdb",
+      "name": "Send No Open Bugs Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        460
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Workflow Settings').first().json.teamEmail }}",
+        "subject": "Daily Jira Report - No Open Bugs",
+        "emailType": "html",
+        "message": "Hi Team,<br><br>No open bugs were found in Jira today.<br><br>Regards,<br>AI QA Manager",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "43d60db9-dc2f-4162-9116-60e9165a48b8",
+      "name": "Send Report Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        240
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.sendTo }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "3fd27b26-14e1-49fa-b730-265e8c3c4125",
+      "name": "Setup Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        -40
+      ],
+      "parameters": {
+        "content": "## Setup before first run\n1. Open **Workflow Settings** and replace YOUR_PROJECT_KEY, the Jira site URL and the two email addresses.\n2. Add credentials: **Jira Software Cloud API** (site URL, email, API token), **Anthropic** (API key), **Gmail OAuth2**.\n3. Pick each credential in the Jira, Claude and Gmail nodes.\n4. Run once manually, then activate.",
+        "color": 4,
+        "width": 420,
+        "height": 300
+      }
+    }
+  ]
+}
