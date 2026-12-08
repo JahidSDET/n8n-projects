@@ -69,6 +69,11 @@ Daily 9 AM Trigger
 
 ## Notes
 
+- Why Code (*Build Bug List*): Aggregate was considered, but it can't drop the empty item from
+  "Always Output Data", reshape Jira's nested fields and count bugs in one step.
+- Why Code (*Build HTML Email*): an HTML template with conditional sections and a list loop is
+  clearer in one short Code node than in Set expressions.
+
 - Model: `claude-sonnet-5-5` (change in the *Claude Sonnet* node; `claude-haiku-5-5` is cheaper).
 - The Jira node returns all matching bugs (`returnAll`). For big backlogs, add a `updated >= -1d`
   clause to the JQL or a limit.
