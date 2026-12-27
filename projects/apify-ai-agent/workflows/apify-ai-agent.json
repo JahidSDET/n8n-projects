@@ -23,10 +23,10 @@
       ],
       "parameters": {
         "promptType": "define",
-        "text": "Use Apify to search the web for \"best n8n automation ideas for small businesses\". Read the top 3 results and give me a short summary with the link to each source.",
+        "text": "Find AI agencies in Macomb, Michigan on Google Maps.\n\nRun the Actor compass/crawler-google-places with exactly this input:\n{\n  \"searchStringsArray\": [\"AI agency\", \"AI automation agency\"],\n  \"locationQuery\": \"Macomb, Michigan, USA\",\n  \"maxCrawledPlacesPerSearch\": 10,\n  \"language\": \"en\"\n}\n\nThen list the businesses you found.",
         "options": {
-          "systemMessage": "You are a web research assistant. You are connected to Apify, which gives you tools to search the web, read web pages and run Apify Actors (ready-made scrapers).\n\nRules:\n- Always get live information through the Apify tools. Do not answer from memory.\n- Use the simplest tool that does the job, and keep runs small (at most 5 results) to save Apify credit.\n- Do not run paid or rental Actors.\n- If an Apify tool fails, say what failed. Never make up results.\n- Answer in short, simple English and include the source links.",
-          "maxIterations": 10
+          "systemMessage": "You are a local business research assistant. You use Apify's Google Maps Scraper (compass/crawler-google-places) to find businesses.\n\nSteps:\n1. Start the Actor once with call-actor, using exactly the input in the user's message. Do not add other options, because some cost extra.\n2. If the run is not finished, use get-actor-run and wait until it is. Never start a second run.\n3. Read the results with get-dataset-items. Ask only for these fields: title, categoryName, address, city, phone, website, totalScore, reviewsCount, url.\n\nAnswer rules:\n- Remove duplicates.\n- Return a Markdown table with: Name, Category, Address, Phone, Website, Rating, Reviews, Google Maps link. Write \"-\" when a value is missing.\n- Put clear AI or automation businesses first. List the others under \"Possibly not an AI agency\".\n- Only use data from the results. Never make up a business, phone number or website.\n- If the run fails or finds nothing, say so and give the reason.",
+          "maxIterations": 15
         }
       }
     },
@@ -36,8 +36,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        240,
-        336
+        128,
+        368
       ],
       "parameters": {
         "model": {
@@ -45,7 +45,9 @@
           "mode": "list",
           "value": "gpt-6-luna",
           "cachedResultName": "gpt-6-luna"
-        }
+        },
+        "builtInTools": {},
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -59,13 +61,24 @@
       "type": "@n8n/mcp-registry.apify",
       "typeVersion": 1.1,
       "position": [
-        368,
-        336
+        360,
+        344
       ],
       "parameters": {
-        "include": "all",
+        "include": "selected",
+        "includeTools": [
+          "fetch-actor-details",
+          "call-actor",
+          "get-actor-run",
+          "get-dataset-items"
+        ],
         "options": {
           "timeout": 180000
+        }
+      },
+      "credentials": {
+        "apifyMcpOAuth2Api": {
+          "name": "Apify account"
         }
       }
     }
