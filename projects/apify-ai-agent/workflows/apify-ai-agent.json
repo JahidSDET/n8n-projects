@@ -1,0 +1,125 @@
+{
+  "name": "Apify AI Agent (Simple)",
+  "nodes": [
+    {
+      "id": "79b0d4b0-36cb-4c2e-b00d-410cee31a749",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "daa195f0-3b3d-4961-b7f9-286167e64f9c",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        112
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "Find AI agencies in Macomb, Michigan on Google Maps.\n\nRun the Actor compass/crawler-google-places with exactly this input:\n{\n  \"searchStringsArray\": [\"AI agency\", \"AI automation agency\"],\n  \"locationQuery\": \"Macomb, Michigan, USA\",\n  \"maxCrawledPlacesPerSearch\": 10,\n  \"language\": \"en\"\n}\n\nThen list the businesses you found.",
+        "options": {
+          "systemMessage": "You are a local business research assistant. You use Apify's Google Maps Scraper (compass/crawler-google-places) to find businesses.\n\nSteps:\n1. Start the Actor once with call-actor, using exactly the input in the user's message. Do not add other options, because some cost extra.\n2. If the run is not finished, use get-actor-run and wait until it is. Never start a second run.\n3. Read the results with get-dataset-items. Ask only for these fields: title, categoryName, address, city, phone, website, totalScore, reviewsCount, url.\n\nAnswer rules:\n- Remove duplicates.\n- Return a Markdown table with: Name, Category, Address, Phone, Website, Rating, Reviews, Google Maps link. Write \"-\" when a value is missing.\n- Put clear AI or automation businesses first. List the others under \"Possibly not an AI agency\".\n- Only use data from the results. Never make up a business, phone number or website.\n- If the run fails or finds nothing, say so and give the reason.",
+          "maxIterations": 15
+        }
+      }
+    },
+    {
+      "id": "4ba5aa53-048b-49fd-a0ac-c09a6fd75bcb",
+      "name": "ChatGPT Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        128,
+        368
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6-luna",
+          "cachedResultName": "gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "credentials": {
+        "openAiApi": {
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "8596ba45-4a6d-4bea-b2be-aae8735b5f14",
+      "name": "Apify",
+      "type": "@n8n/mcp-registry.apify",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        344
+      ],
+      "parameters": {
+        "include": "selected",
+        "includeTools": [
+          "fetch-actor-details",
+          "call-actor",
+          "get-actor-run",
+          "get-dataset-items"
+        ],
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "apifyMcpOAuth2Api": {
+          "name": "Apify account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ChatGPT Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
