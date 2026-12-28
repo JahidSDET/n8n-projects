@@ -1,6 +1,6 @@
 # AI Invoice Automation (Gmail + ChatGPT + Telegram)
 
-**What it does:** checks Gmail every minute for invoices and receipts, reads each attached PDF with ChatGPT, saves the details to an n8n Data Table without duplicates, and sends a Telegram message for each new one. At 9 PM it sends a daily report to Telegram.
+**What it does:** checks Gmail every minute for invoices and receipts, reads each attached PDF, or the email text when there is no PDF, with ChatGPT, saves the details to an n8n Data Table without duplicates, and sends a Telegram message for each new one. At 9 PM it sends a daily report to Telegram.
 
 ## Workflows
 
@@ -14,10 +14,10 @@
 
 1. **Gmail Trigger** searches the inbox for invoice and receipt words.
 2. **Filter Invoices and Receipts** keeps emails with those words in the subject or preview, or with an attachment.
-3. **Download Attachments** and **Split PDF Attachments** make one item per PDF, so one email can hold several invoices. Other file types are ignored.
-4. **Skip PDFs Already Processed** avoids paying for the same file twice.
-5. **ChatGPT Extract Invoice** (`gpt-6-luna`) reads the PDF and must answer in a fixed JSON format.
-6. **Validate Extracted Data** checks dates, amount and currency. Missing or unclear fields stay empty and are listed in `reviewNotes`.
+3. **Download Attachments** and **Split PDF Attachments** make one item per PDF, so one email can hold several invoices. Other file types are ignored. An email without a PDF that mentions an invoice or receipt becomes one item with its text.
+4. **Skip PDFs Already Processed** and **Skip Emails Already Processed** avoid paying for the same file or email twice.
+5. **ChatGPT Extract Invoice** (`gpt-6-luna`) reads the PDF, and **ChatGPT Read Email Text** reads the text of an email without a PDF. Both must answer in a fixed JSON format.
+6. **Validate Extracted Data** checks dates, amount and currency. Missing or unclear fields stay empty and are listed in `reviewNotes`. An email without a PDF is only stored if it shows an amount.
 7. **Skip Duplicate Invoices** and **Save Invoice** store each invoice once.
 8. **Telegram New Invoice** sends the details.
 
@@ -31,7 +31,7 @@
 
 **Errors and logging**
 
-- **Telegram Problem Alert** reports a PDF that could not be read, or a run that stopped. Run failures only trigger it when the workflow is active, not in manual tests.
+- **Telegram Problem Alert** reports a PDF or email that could not be read, or a run that stopped. Run failures only trigger it when the workflow is active, not in manual tests.
 - **Write Log** writes one row per outcome: `invoice_saved`, `duplicate_skipped`, `not_an_invoice`, `email_without_pdf`, `extraction_failed`, `workflow_error`, `daily_report_sent`.
 
 ## Credentials needed (names only, never values)
@@ -62,7 +62,7 @@ On the original n8n instance the workflow and both tables already exist, so star
    **Invoice Log**: `loggedAt` (date), then `level`, `event`, `gmailMessageId`, `attachmentName`, `invoiceId` and `details` (all string).
 
 2. Create a new workflow, open the menu at the top right, choose **Import from File**, and pick `ai-invoice-automation.json`.
-3. Select your credential in the two Gmail nodes, two ChatGPT nodes and four Telegram nodes. Replace `YOUR_TELEGRAM_CHAT_ID` in the four Telegram nodes.
+3. Select your credential in the two Gmail nodes, three ChatGPT nodes and four Telegram nodes. Replace `YOUR_TELEGRAM_CHAT_ID` in the four Telegram nodes.
 4. Check that the Gmail credential is connected. If it shows an error, open it and sign in again.
 5. Check the timezone under the workflow's **Settings**.
 
@@ -81,8 +81,8 @@ Click **Publish** (or switch the workflow to **Active** on older versions). Gmai
 
 ## Notes
 
-- **Duplicates:** the invoice ID is made from the vendor name and invoice number. A corrected invoice that reuses its number counts as a duplicate and is skipped. Without an invoice number, the ID comes from the email and file.
-- **Payment status is not tracked.** The due date is only what the PDF says.
+- **Duplicates:** the invoice ID is made from the vendor name and invoice number. A corrected invoice that reuses its number counts as a duplicate and is skipped. Without an invoice number, the ID comes from the email and file, so the same invoice forwarded twice is stored twice.
+- **Payment status is not tracked.** The due date is only what the PDF or email says.
 - **Inbox only:** emails that a Gmail filter archives straight away are not seen. Change the search in **Gmail Trigger** to include them.
 - **Code nodes:** n8n's Summarize node can add up amounts, but it cannot also build the message or avoid decimal rounding, so one Code node does both.
-- **Privacy:** PDFs from matching emails are sent to OpenAI. The calls use `store: false`.
+- **Privacy:** PDFs from matching emails are sent to OpenAI. If a matching email has no PDF, its subject and text are sent instead. The calls use `store: false`.
